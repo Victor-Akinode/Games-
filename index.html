@@ -196,6 +196,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div class="banner" id="banner" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="relay.js"></script>
 <script>
 "use strict";
 
@@ -247,7 +248,7 @@ function esc(s){ const d=document.createElement("div"); d.textContent=s; return 
 /* ---------------- Connection ---------------- */
 function createRoom(attempt=0){
   S.role="host"; S.code=makeCode();
-  const p = new Peer(peerId(S.code));
+  const p = makePeer(peerId(S.code));
   S.peer=p;
   p.on("open", ()=>{ enterLobby(); });
   p.on("connection", c=>{
@@ -261,7 +262,7 @@ function createRoom(attempt=0){
 }
 function joinRoom(code){
   S.role="guest"; S.code=code;
-  const p = new Peer();
+  const p = makePeer();
   S.peer=p;
   let opened=false;
   p.on("open", ()=>{

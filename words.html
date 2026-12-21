@@ -212,6 +212,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div class="banner" id="banner" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="relay.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -267,7 +268,7 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 /* ---------- connection ---------- */
 function createRoom(attempt=0){
   S.role="host";S.code=makeCode();
-  const p=new Peer(peerId(S.code));S.peer=p;
+  const p=makePeer(peerId(S.code));S.peer=p;
   p.on("open",enterLobby);
   p.on("connection",c=>{
     if(S.conn&&S.conn.open){c.on("open",()=>{c.send({t:"full"});setTimeout(()=>c.close(),200);});return;}
@@ -280,7 +281,7 @@ function createRoom(attempt=0){
 }
 function joinRoom(code){
   S.role="guest";S.code=code;
-  const p=new Peer();S.peer=p;let opened=false;
+  const p=makePeer();S.peer=p;let opened=false;
   p.on("open",()=>{
     const c=p.connect(peerId(code),{reliable:true});
     attach(c);c.on("open",()=>{opened=true;});
