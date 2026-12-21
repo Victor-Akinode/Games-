@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Know Me Better</title>
+<meta name="description" content="A live quiz for two. Answer for yourself, guess for your partner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Archivo:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#1B1030; --night-2:#2B1747; --plum:#4A2468;
+  --rose:#FF6F91; --gold:#FFC857; --mint:#5FD3B0; --cream:#FFF4E8; --mute:#B9A6D6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  font-family:Archivo,system-ui,sans-serif;color:var(--cream);
+  background:
+    radial-gradient(70% 55% at 85% 0%, rgba(255,111,145,.28), transparent 70%),
+    radial-gradient(60% 50% at 0% 100%, rgba(95,211,176,.16), transparent 70%),
+    linear-gradient(160deg,var(--night-2),var(--night));
+  background-attachment:fixed;
+  display:flex;justify-content:center;padding:28px 18px 48px;
+}
+main{width:100%;max-width:560px}
+h1,h2{font-family:Fraunces,serif;font-weight:700;letter-spacing:-.015em;line-height:1.1}
+h1{font-size:44px}
+h2{font-size:28px}
+p{line-height:1.5;color:rgba(255,244,232,.86)}
+.muted{color:var(--mute);font-size:14px}
+.screen{display:none;animation:in .35s ease}
+.screen.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.screen{animation:none}}
+
+.hero{margin:36px 0 26px}
+.hero p{margin-top:12px;font-size:17px}
+.card{background:rgba(255,244,232,.06);border:1px solid rgba(255,244,232,.14);border-radius:20px;padding:22px;margin-top:16px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+input{
+  width:100%;font:inherit;font-size:17px;color:var(--cream);background:rgba(0,0,0,.28);
+  border:1px solid rgba(255,244,232,.2);border-radius:12px;padding:13px 14px;outline:none}
+input:focus-visible{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,200,87,.25)}
+input.code{letter-spacing:.35em;text-transform:uppercase;text-align:center;font-weight:600}
+button{
+  font:inherit;font-weight:600;font-size:16px;cursor:pointer;border:0;border-radius:999px;
+  padding:14px 24px;background:var(--rose);color:#2A0B1B;transition:transform .12s ease,filter .12s ease}
+button:hover{filter:brightness(1.07)}
+button:active{transform:scale(.98)}
+button:focus-visible,.opt:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button.ghost{background:transparent;color:var(--cream);border:1px solid rgba(255,244,232,.3)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.row>*{flex:1}
+.err{color:#FFB3C1;font-size:14px;margin-top:10px;min-height:20px}
+
+.codebox{font-family:Fraunces,serif;font-size:56px;font-weight:700;letter-spacing:.14em;color:var(--gold);text-align:center;margin:10px 0 4px}
+.who{display:flex;gap:10px;margin-top:14px}
+.chip{flex:1;border-radius:14px;padding:12px 14px;background:rgba(0,0,0,.25);border:1px solid rgba(255,244,232,.12);font-size:15px}
+.chip small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}
+.chip.ok{border-color:var(--mint)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px}
+.chip.ok .dot{background:var(--mint)}
+
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.bar{height:6px;border-radius:99px;background:rgba(255,244,232,.12);overflow:hidden;margin-bottom:22px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--rose),var(--gold));transition:width .4s ease}
+.q{font-size:27px;margin:4px 0 6px}
+.step{font-size:14px;color:var(--gold);font-weight:600;margin:18px 0 10px}
+.opts{display:grid;gap:10px}
+.opt{
+  text-align:left;font:inherit;font-weight:500;font-size:16px;color:var(--cream);cursor:pointer;
+  background:rgba(255,244,232,.07);border:1.5px solid rgba(255,244,232,.18);border-radius:14px;padding:14px 16px;
+  transition:background .15s,border-color .15s}
+.opt:hover{background:rgba(255,244,232,.13)}
+.opt.sel{border-color:var(--gold);background:rgba(255,200,87,.16)}
+.opt[disabled]{pointer-events:none}
+
+.wait{text-align:center;padding:40px 0}
+.pulse{width:14px;height:14px;border-radius:50%;background:var(--rose);margin:0 auto 16px;animation:p 1.2s infinite}
+@keyframes p{0%,100%{transform:scale(.8);opacity:.6}50%{transform:scale(1.25);opacity:1}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+
+.res{display:grid;gap:12px;margin-top:14px}
+.res .pair{border-radius:16px;padding:16px;background:rgba(0,0,0,.26);border:1px solid rgba(255,244,232,.12)}
+.res h3{font-size:15px;font-weight:600;margin-bottom:8px}
+.res .line{font-size:15px;margin:4px 0}
+.res .line b{color:var(--gold);font-weight:600}
+.verdict{display:inline-block;font-size:13px;font-weight:600;border-radius:99px;padding:3px 10px;margin-left:6px}
+.v-yes{background:rgba(95,211,176,.2);color:var(--mint)}
+.v-no{background:rgba(255,111,145,.2);color:#FFB3C1}
+.score{display:flex;gap:10px;margin-top:16px}
+.score .chip{text-align:center}
+.score .chip b{display:block;font-family:Fraunces,serif;font-size:30px;color:var(--gold)}
+
+.final-big{font-family:Fraunces,serif;font-size:84px;font-weight:700;color:var(--rose);line-height:1;margin:18px 0 6px}
+.banner{position:fixed;left:12px;right:12px;bottom:12px;max-width:536px;margin:auto;background:#5A1B33;border:1px solid var(--rose);
+  color:var(--cream);border-radius:14px;padding:12px 16px;font-size:14px;display:none}
+.banner.on{display:block}
+</style>
+</head>
+<body>
+<main>
+
+<!-- HOME -->
+<section id="s-home" class="screen on">
+  <div class="hero">
+    <h1>Know Me Better</h1>
+    <p>A live quiz for two. For every question, answer for yourself, then guess what your person picked. Play over a call, from anywhere.</p>
+  </div>
+  <div class="card">
+    <label for="name">Your name</label>
+    <input id="name" maxlength="20" autocomplete="given-name" placeholder="What should they call you?">
+    <div class="row">
+      <button id="btn-create">Start a new room</button>
+    </div>
+  </div>
+  <div class="card">
+    <label for="join">Or join with a room code</label>
+    <input id="join" class="code" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off">
+    <div class="row"><button id="btn-join" class="ghost">Join room</button></div>
+    <div class="err" id="home-err" role="alert"></div>
+  </div>
+  <p class="muted" style="margin-top:26px">Also try <a href="words.html" style="color:var(--gold)">Word Duel</a>, the live word race.</p>
+</section>
+
+<!-- LOBBY -->
+<section id="s-lobby" class="screen">
+  <div class="hero">
+    <h2 id="lobby-title">Your room is ready</h2>
+    <p id="lobby-sub">Send this code to your partner. The game starts when you are both here.</p>
+  </div>
+  <div class="card">
+    <div class="muted" style="text-align:center">Room code</div>
+    <div class="codebox" id="room-code">----</div>
+    <div class="row"><button id="btn-copy" class="ghost">Copy invite link</button></div>
+    <div class="who">
+      <div class="chip ok" id="chip-me"><small>You</small><span class="dot"></span><span id="me-name"></span></div>
+      <div class="chip" id="chip-peer"><small>Partner</small><span class="dot"></span><span id="peer-name">Waiting</span></div>
+    </div>
+  </div>
+  <div class="row"><button id="btn-start" disabled>Start the game</button></div>
+  <p class="muted" id="lobby-note" style="margin-top:12px"></p>
+</section>
+
+<!-- QUESTION -->
+<section id="s-q" class="screen">
+  <div class="top"><span class="muted" id="q-count"></span><span class="muted" id="q-score"></span></div>
+  <div class="bar"><i id="q-bar" style="width:0"></i></div>
+  <h2 class="q" id="q-text"></h2>
+  <div class="step" id="q-step"></div>
+  <div class="opts" id="q-opts"></div>
+  <div class="row"><button id="q-lock" disabled>Lock in</button></div>
+</section>
+
+<!-- WAIT -->
+<section id="s-wait" class="screen">
+  <div class="wait"><div class="pulse"></div><h2>Locked in</h2><p id="wait-text" style="margin-top:8px"></p></div>
+</section>
+
+<!-- REVEAL -->
+<section id="s-reveal" class="screen">
+  <div class="top"><span class="muted" id="r-count"></span></div>
+  <h2 class="q" id="r-q"></h2>
+  <div class="res" id="r-res"></div>
+  <div class="score">
+    <div class="chip"><small id="r-me-label"></small><b id="r-me-score">0</b></div>
+    <div class="chip"><small id="r-peer-label"></small><b id="r-peer-score">0</b></div>
+  </div>
+  <div class="row"><button id="r-next">Next question</button></div>
+  <p class="muted" id="r-note" style="margin-top:10px"></p>
+</section>
+
+<!-- FINAL -->
+<section id="s-final" class="screen">
+  <div class="hero">
+    <p class="muted">Final result</p>
+    <div class="final-big" id="f-pct">0%</div>
+    <h2 id="f-title"></h2>
+    <p id="f-text" style="margin-top:10px"></p>
+  </div>
+  <div class="score">
+    <div class="chip"><small id="f-me-label"></small><b id="f-me-score">0</b></div>
+    <div class="chip"><small id="f-peer-label"></small><b id="f-peer-score">0</b></div>
+  </div>
+  <div class="row"><button id="f-again">Play again</button></div>
+</section>
+
+</main>
+<div class="banner" id="banner" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+"use strict";
+
+/* ---------------- Questions: edit freely ---------------- */
+const QUESTIONS = [
+  {q:"Ideal Saturday morning?", o:["Sleeping in","Long breakfast out","A run or workout","Slow coffee and a good show"]},
+  {q:"What do you reach for when you need comfort food?", o:["Rice and stew","Pizza","Something sweet","Noodles"]},
+  {q:"Pick a holiday for us.", o:["Beach and sun","City and food tours","Mountains and quiet","Road trip, no plan"]},
+  {q:"When you are stressed you usually...", o:["Go quiet","Talk it out","Stay busy","Sleep it off"]},
+  {q:"Best way to spend a date night?", o:["Cook together","Movie night in","Dress up and go out","Play games"]},
+  {q:"Which small gesture means the most?", o:["A thoughtful text","A surprise delivery","A voice note","A long call"]},
+  {q:"How do you handle a disagreement?", o:["Talk right away","Cool off first","Write it down","Make a joke first"]},
+  {q:"Your dream home has...", o:["A big kitchen","A garden","A cozy reading corner","A home office with a view"]},
+  {q:"Morning person or night owl?", o:["Early bird","Night owl","Depends on the day","Neither, I am tired always"]},
+  {q:"Pick a superpower.", o:["Teleport to my person","Stop time","Read minds","Fly"]},
+  {q:"Favorite way to receive love?", o:["Words","Quality time","Gifts","Touch"]},
+  {q:"What would we do with a surprise free week?", o:["Fly to see each other","Explore a new country","Stay home and rest","Learn something together"]},
+  {q:"Which song mood fits you right now?", o:["Upbeat dance","Soft and slow","Old school classics","Gospel or worship"]},
+  {q:"First thing you do when we finally meet?", o:["A very long hug","Go eat","Just stare and smile","Cry a little"]},
+  {q:"Your love for spicy food is...", o:["Bring the pepper","Medium please","Mild only","I will not survive"]},
+  {q:"What is your go-to late night snack?", o:["Cereal","Leftovers","Fruit","Nothing, I sleep"]},
+  {q:"Pick a movie night genre.", o:["Romcom","Thriller","Comedy","Documentary"]},
+  {q:"Money mindset?", o:["Save first","Invest it","Spend on experiences","Give generously"]},
+  {q:"How do you celebrate a big win?", o:["Nice dinner","Tell everyone","Quiet moment of thanks","Treat myself to something"]},
+  {q:"Where do we grow old?", o:["Near family at home","A quiet small town","A big city","Somewhere by the water"]}
+];
+const ROUNDS = 10;
+
+/* ---------------- State ---------------- */
+const $ = id => document.getElementById(id);
+const S = {
+  role:null, name:"", peerName:"", code:"", peer:null, conn:null,
+  order:[], round:0, myAns:[], theirAns:[], readyMine:[], readyTheirs:[],
+  myScore:0, theirScore:0, scored:[], selMine:null, selGuess:null, phase:"home", step:1
+};
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ"; // no I, L, O
+const makeCode = () => Array.from({length:4},()=>CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]).join("");
+const peerId = code => "knowmebetter-" + code;
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
+  $(id).classList.add("on");
+  window.scrollTo(0,0);
+}
+function banner(msg){ const b=$("banner"); b.textContent=msg||""; b.classList.toggle("on",!!msg); }
+function send(m){ if(S.conn && S.conn.open) S.conn.send(m); }
+function esc(s){ const d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+
+/* ---------------- Connection ---------------- */
+function createRoom(attempt=0){
+  S.role="host"; S.code=makeCode();
+  const p = new Peer(peerId(S.code));
+  S.peer=p;
+  p.on("open", ()=>{ enterLobby(); });
+  p.on("connection", c=>{
+    if(S.conn && S.conn.open){ c.on("open",()=>{ c.send({t:"full"}); setTimeout(()=>c.close(),200); }); return; }
+    attach(c);
+  });
+  p.on("error", e=>{
+    if(e.type==="unavailable-id" && attempt<5){ p.destroy(); createRoom(attempt+1); }
+    else homeErr("Could not create a room. Check your connection and try again.");
+  });
+}
+function joinRoom(code){
+  S.role="guest"; S.code=code;
+  const p = new Peer();
+  S.peer=p;
+  let opened=false;
+  p.on("open", ()=>{
+    const c = p.connect(peerId(code), {reliable:true});
+    attach(c);
+    setTimeout(()=>{ if(!opened) homeErr("No room found with that code. Ask your partner to check it."); }, 9000);
+    c.on("open", ()=>{ opened=true; });
+  });
+  p.on("error", e=>{
+    if(e.type==="peer-unavailable") homeErr("No room found with that code. Ask your partner to check it.");
+    else homeErr("Could not connect. Check your connection and try again.");
+  });
+}
+function attach(c){
+  S.conn=c;
+  const onOpen = ()=>{
+    send({t:"hi", name:S.name});
+    if(S.role==="guest") enterLobby();
+  };
+  c.on("open", onOpen);
+  c.on("data", onMsg);
+  c.on("close", ()=>{ if(S.phase!=="final") banner("Your partner disconnected. Ask them to reopen the link and join again."); });
+  c.on("error", ()=>banner("Connection problem. Try refreshing both pages."));
+}
+function homeErr(m){ show("s-home"); $("home-err").textContent=m; S.phase="home"; }
+
+/* ---------------- Messages ---------------- */
+function onMsg(m){
+  switch(m.t){
+    case "full": homeErr("That room already has two players."); break;
+    case "hi":
+      S.peerName = String(m.name||"Partner").slice(0,20);
+      banner("");
+      updateLobby();
+      break;
+    case "start":
+      S.order = m.order; beginGame(); break;
+    case "ans":
+      S.theirAns[m.i] = {mine:m.mine, guess:m.guess};
+      tryReveal(m.i); break;
+    case "ready":
+      S.readyTheirs[m.i]=true; tryAdvance(m.i); break;
+    case "again":
+      resetGame(); enterLobby(); break;
+  }
+}
+
+/* ---------------- Lobby ---------------- */
+function enterLobby(){
+  S.phase="lobby"; show("s-lobby");
+  $("room-code").textContent=S.code;
+  $("me-name").textContent=S.name;
+  if(S.role==="guest"){
+    $("lobby-title").textContent="You are in";
+    $("lobby-sub").textContent="Waiting for the host to start the game.";
+  }
+  updateLobby();
+}
+function updateLobby(){
+  const here = !!S.peerName;
+  $("peer-name").textContent = here ? S.peerName : "Waiting";
+  $("chip-peer").classList.toggle("ok", here);
+  const b=$("btn-start");
+  b.style.display = S.role==="host" ? "" : "none";
+  b.disabled = !here;
+  $("lobby-note").textContent = S.role==="host" && !here ? "Share the code or the invite link and keep this page open." : "";
+}
+function inviteLink(){ return location.origin + location.pathname + "?room=" + S.code; }
+
+/* ---------------- Game ---------------- */
+function startGame(){
+  const idx = QUESTIONS.map((_,i)=>i);
+  for(let i=idx.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [idx[i],idx[j]]=[idx[j],idx[i]]; }
+  S.order = idx.slice(0,ROUNDS);
+  send({t:"start", order:S.order});
+  beginGame();
+}
+function resetGame(){
+  S.round=0; S.myAns=[]; S.theirAns=[]; S.readyMine=[]; S.readyTheirs=[]; S.scored=[];
+  S.myScore=0; S.theirScore=0; S.selMine=null; S.selGuess=null; S.step=1;
+}
+function beginGame(){ resetGame(); showQuestion(); }
+
+function showQuestion(){
+  S.phase="question"; S.step=1; S.selMine=null; S.selGuess=null;
+  const q = QUESTIONS[S.order[S.round]];
+  $("q-count").textContent = "Question " + (S.round+1) + " of " + S.order.length;
+  $("q-score").textContent = "";
+  $("q-bar").style.width = (S.round/S.order.length*100) + "%";
+  $("q-text").textContent = q.q;
+  renderOptions();
+  show("s-q");
+}
+function renderOptions(){
+  const q = QUESTIONS[S.order[S.round]];
+  const guessing = S.step===2;
+  $("q-step").textContent = guessing ? "Now guess what " + S.peerName + " picked" : "What is true for you?";
+  const sel = guessing ? S.selGuess : S.selMine;
+  const box = $("q-opts"); box.innerHTML="";
+  q.o.forEach((text,i)=>{
+    const b=document.createElement("button");
+    b.type="button"; b.className="opt"+(sel===i?" sel":""); b.textContent=text;
+    b.setAttribute("aria-pressed", sel===i?"true":"false");
+    b.onclick=()=>{ if(guessing) S.selGuess=i; else S.selMine=i; renderOptions(); };
+    box.appendChild(b);
+  });
+  const lock=$("q-lock");
+  lock.disabled = sel===null;
+  lock.textContent = guessing ? "Lock in my guess" : "Next";
+}
+function lockStep(){
+  if(S.step===1){ S.step=2; renderOptions(); return; }
+  const r=S.round;
+  S.myAns[r]={mine:S.selMine, guess:S.selGuess};
+  send({t:"ans", i:r, mine:S.selMine, guess:S.selGuess});
+  S.phase="wait";
+  $("wait-text").textContent = S.theirAns[r] ? "Revealing..." : "Waiting for " + S.peerName + " to finish.";
+  show("s-wait");
+  tryReveal(r);
+}
+function tryReveal(r){
+  if(r!==S.round || !S.myAns[r] || !S.theirAns[r] || S.phase==="reveal") return;
+  S.phase="reveal";
+  const mine=S.myAns[r], theirs=S.theirAns[r];
+  if(!S.scored[r]){
+    S.scored[r]=true;
+    if(mine.guess===theirs.mine) S.myScore++;
+    if(theirs.guess===mine.mine) S.theirScore++;
+  }
+  const q = QUESTIONS[S.order[r]];
+  const o = q.o;
+  const verdict = ok => '<span class="verdict '+(ok?'v-yes">Right':'v-no">Not quite')+'</span>';
+  $("r-count").textContent = "Question " + (r+1) + " of " + S.order.length;
+  $("r-q").textContent = q.q;
+  $("r-res").innerHTML =
+    '<div class="pair"><h3>Your round</h3>'+
+      '<div class="line">You said: <b>'+esc(o[mine.mine])+'</b></div>'+
+      '<div class="line">You guessed '+esc(S.peerName)+' picked: <b>'+esc(o[mine.guess])+'</b>'+verdict(mine.guess===theirs.mine)+'</div></div>'+
+    '<div class="pair"><h3>'+esc(S.peerName)+'\'s round</h3>'+
+      '<div class="line">'+esc(S.peerName)+' said: <b>'+esc(o[theirs.mine])+'</b></div>'+
+      '<div class="line">They guessed you picked: <b>'+esc(o[theirs.guess])+'</b>'+verdict(theirs.guess===mine.mine)+'</div></div>';
+  $("r-me-label").textContent = "You know " + S.peerName;
+  $("r-peer-label").textContent = S.peerName + " knows you";
+  $("r-me-score").textContent = S.myScore;
+  $("r-peer-score").textContent = S.theirScore;
+  const last = r===S.order.length-1;
+  $("r-next").textContent = last ? "See final result" : "Next question";
+  $("r-next").disabled=false;
+  $("r-note").textContent="";
+  show("s-reveal");
+}
+function nextClick(){
+  const r=S.round;
+  S.readyMine[r]=true;
+  send({t:"ready", i:r});
+  $("r-next").disabled=true;
+  if(!S.readyTheirs[r]) $("r-note").textContent="Waiting for "+S.peerName+"...";
+  tryAdvance(r);
+}
+function tryAdvance(r){
+  if(r!==S.round || !S.readyMine[r] || !S.readyTheirs[r]) return;
+  if(r===S.order.length-1) return showFinal();
+  S.round++; showQuestion();
+}
+function showFinal(){
+  S.phase="final";
+  const total=S.order.length*2, got=S.myScore+S.theirScore;
+  const pct=Math.round(got/total*100);
+  $("f-pct").textContent=pct+"%";
+  let title,text;
+  if(pct>=80){ title="You two are in sync"; text="You read each other very well, even across the distance."; }
+  else if(pct>=55){ title="Closer than you think"; text="A strong base. A few answers surprised you, and that is the fun part."; }
+  else { title="Plenty left to learn"; text="Good news: that means plenty of calls to look forward to. Ask about the answers you missed."; }
+  $("f-title").textContent=title; $("f-text").textContent=text;
+  $("f-me-label").textContent="You know "+S.peerName;
+  $("f-peer-label").textContent=S.peerName+" knows you";
+  $("f-me-score").textContent=S.myScore+"/"+S.order.length;
+  $("f-peer-score").textContent=S.theirScore+"/"+S.order.length;
+  $("f-again").style.display = S.role==="host" ? "" : "none";
+  show("s-final");
+}
+
+/* ---------------- Wiring ---------------- */
+function getName(){
+  const n=$("name").value.trim();
+  if(!n){ $("home-err").textContent="Add your name first."; $("name").focus(); return null; }
+  return n;
+}
+$("btn-create").onclick=()=>{ const n=getName(); if(!n) return; S.name=n; $("home-err").textContent=""; createRoom(); };
+$("btn-join").onclick=()=>{
+  const n=getName(); if(!n) return;
+  const c=$("join").value.trim().toUpperCase();
+  if(c.length!==4){ $("home-err").textContent="Room codes have 4 letters."; return; }
+  S.name=n; $("home-err").textContent=""; joinRoom(c);
+};
+$("btn-copy").onclick=async()=>{
+  try{ await navigator.clipboard.writeText(inviteLink()); $("btn-copy").textContent="Copied"; }
+  catch{ $("btn-copy").textContent=inviteLink(); }
+  setTimeout(()=>{$("btn-copy").textContent="Copy invite link";},2500);
+};
+$("btn-start").onclick=startGame;
+$("q-lock").onclick=lockStep;
+$("r-next").onclick=nextClick;
+$("f-again").onclick=()=>{ send({t:"again"}); resetGame(); enterLobby(); };
+$("join").addEventListener("input",e=>{ e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,""); });
+
+const prefill = new URLSearchParams(location.search).get("room");
+if(prefill){ $("join").value=prefill.toUpperCase().slice(0,4); $("name").focus(); }
+</script>
+</body>
+</html>

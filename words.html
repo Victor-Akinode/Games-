@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Duel</title>
+<meta name="description" content="A live word race for two. Same letters, same clock, most words wins.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Archivo:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#0F2A2E; --night-2:#16424A; --teal:#1F6F78;
+  --coral:#FF7A59; --gold:#FFD166; --mint:#6FE3B8; --cream:#FFF6E9; --mute:#9CC6C9;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Archivo,system-ui,sans-serif;color:var(--cream);min-height:100vh;
+  background:
+    radial-gradient(70% 55% at 90% 0%, rgba(255,122,89,.26), transparent 70%),
+    radial-gradient(60% 50% at 0% 100%, rgba(111,227,184,.16), transparent 70%),
+    linear-gradient(160deg,var(--night-2),var(--night));
+  background-attachment:fixed;display:flex;justify-content:center;padding:28px 18px 48px;
+}
+main{width:100%;max-width:560px}
+h1,h2{font-family:Fraunces,serif;font-weight:700;letter-spacing:-.015em;line-height:1.1}
+h1{font-size:44px} h2{font-size:28px}
+p{line-height:1.5;color:rgba(255,246,233,.86)}
+.muted{color:var(--mute);font-size:14px}
+.screen{display:none;animation:in .35s ease}
+.screen.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.screen{animation:none}}
+.hero{margin:36px 0 26px}
+.hero p{margin-top:12px;font-size:17px}
+.card{background:rgba(255,246,233,.06);border:1px solid rgba(255,246,233,.14);border-radius:20px;padding:22px;margin-top:16px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+input,select{
+  width:100%;font:inherit;font-size:17px;color:var(--cream);background:rgba(0,0,0,.28);
+  border:1px solid rgba(255,246,233,.2);border-radius:12px;padding:13px 14px;outline:none}
+select option{color:#111}
+input:focus-visible,select:focus-visible{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,209,102,.25)}
+input.code{letter-spacing:.35em;text-transform:uppercase;text-align:center;font-weight:600}
+button{
+  font:inherit;font-weight:600;font-size:16px;cursor:pointer;border:0;border-radius:999px;
+  padding:14px 24px;background:var(--coral);color:#2B0E05;transition:transform .12s ease,filter .12s ease}
+button:hover{filter:brightness(1.07)} button:active{transform:scale(.98)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button.ghost{background:transparent;color:var(--cream);border:1px solid rgba(255,246,233,.3)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.row>*{flex:1}
+.err{color:#FFC2B3;font-size:14px;margin-top:10px;min-height:20px}
+.codebox{font-family:Fraunces,serif;font-size:56px;font-weight:700;letter-spacing:.14em;color:var(--gold);text-align:center;margin:10px 0 4px}
+.who{display:flex;gap:10px;margin-top:14px}
+.chip{flex:1;border-radius:14px;padding:12px 14px;background:rgba(0,0,0,.25);border:1px solid rgba(255,246,233,.12);font-size:15px}
+.chip small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}
+.chip.ok{border-color:var(--mint)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px}
+.chip.ok .dot{background:var(--mint)}
+
+/* game */
+.hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.time{font-family:Fraunces,serif;font-size:40px;font-weight:700;color:var(--gold);min-width:2.6ch}
+.time.low{color:var(--coral)}
+.count{font-size:15px;color:var(--mute);text-align:right}
+.count b{display:block;font-family:Fraunces,serif;font-size:34px;color:var(--cream);line-height:1}
+.bar{height:6px;border-radius:99px;background:rgba(255,246,233,.12);overflow:hidden;margin-bottom:20px}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--coral),var(--gold));transition:width 1s linear}
+.tiles{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-bottom:14px}
+.tile{
+  aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+  font-family:Fraunces,serif;font-weight:700;font-size:clamp(20px,6vw,30px);text-transform:uppercase;
+  background:var(--cream);color:#16343A;border:0;border-radius:10px;padding:0;
+  box-shadow:0 3px 0 rgba(0,0,0,.35);cursor:pointer;transition:opacity .12s,transform .08s}
+.tile.used{opacity:.3}
+.tile:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.entry{display:flex;gap:8px}
+.entry input{font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:20px}
+.entry button{flex:0 0 auto;padding:12px 20px}
+.tools{display:flex;gap:8px;margin-top:10px}
+.tools button{flex:1;padding:10px 14px;font-size:14px}
+.msg{min-height:22px;margin:10px 0 4px;font-size:14px;font-weight:600}
+.msg.bad{color:#FFC2B3} .msg.good{color:var(--mint)}
+.found{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.w{background:rgba(255,246,233,.1);border:1px solid rgba(255,246,233,.16);border-radius:99px;padding:5px 12px;font-size:14px;text-transform:uppercase;letter-spacing:.06em}
+.w.new{animation:pop .3s ease}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.w.new{animation:none}}
+
+/* results */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.side{background:rgba(0,0,0,.26);border:1px solid rgba(255,246,233,.12);border-radius:16px;padding:16px}
+.side.win{border-color:var(--gold)}
+.side h3{font-size:14px;font-weight:600;color:var(--mute)}
+.side .n{font-family:Fraunces,serif;font-size:54px;font-weight:700;line-height:1;margin:6px 0 2px;color:var(--gold)}
+.side .pts{font-size:13px;color:var(--mute)}
+.verdict{font-family:Fraunces,serif;font-size:36px;margin-top:26px}
+.lists{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.lists h4{font-size:13px;color:var(--mute);font-weight:600;margin-bottom:8px}
+.lists .found{margin-top:0}
+.w.both{border-color:var(--mint);color:var(--mint)}
+.w.best{background:var(--gold);color:#3A2A00;border-color:var(--gold)}
+.tally{margin-top:14px;font-size:15px;color:var(--mute)}
+.hint{margin-top:18px;font-size:14px;color:var(--mute);line-height:1.5}
+.hint b{color:var(--cream);text-transform:uppercase;letter-spacing:.06em}
+.foot{margin-top:30px;font-size:14px}
+.foot a{color:var(--gold)}
+.banner{position:fixed;left:12px;right:12px;bottom:12px;max-width:536px;margin:auto;background:#6B2A17;border:1px solid var(--coral);
+  color:var(--cream);border-radius:14px;padding:12px 16px;font-size:14px;display:none}
+.banner.on{display:block}
+</style>
+</head>
+<body>
+<main>
+
+<section id="s-home" class="screen on">
+  <div class="hero">
+    <h1>Word Duel</h1>
+    <p>Same nine letters, same clock. Build as many real words as you can. Most words wins.</p>
+  </div>
+  <div class="card">
+    <label for="name">Your name</label>
+    <input id="name" maxlength="20" autocomplete="given-name" placeholder="What should they call you?">
+    <div class="row"><button id="btn-create" disabled>Start a new room</button></div>
+  </div>
+  <div class="card">
+    <label for="join">Or join with a room code</label>
+    <input id="join" class="code" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off">
+    <div class="row"><button id="btn-join" class="ghost" disabled>Join room</button></div>
+    <div class="err" id="home-err" role="alert"></div>
+    <div class="muted" id="dict-note">Loading dictionary...</div>
+  </div>
+  <p class="foot muted">Also try <a href="index.html">Know Me Better</a>, the couples quiz.</p>
+</section>
+
+<section id="s-lobby" class="screen">
+  <div class="hero">
+    <h2 id="lobby-title">Your room is ready</h2>
+    <p id="lobby-sub">Send this code to your partner. The game starts when you are both here.</p>
+  </div>
+  <div class="card">
+    <div class="muted" style="text-align:center">Room code</div>
+    <div class="codebox" id="room-code">----</div>
+    <div class="row"><button id="btn-copy" class="ghost">Copy invite link</button></div>
+    <div class="who">
+      <div class="chip ok"><small>You</small><span class="dot"></span><span id="me-name"></span></div>
+      <div class="chip" id="chip-peer"><small>Partner</small><span class="dot"></span><span id="peer-name">Waiting</span></div>
+    </div>
+  </div>
+  <div class="card" id="opts-card">
+    <label for="dur">Round length</label>
+    <select id="dur">
+      <option value="60">60 seconds</option>
+      <option value="90" selected>90 seconds</option>
+      <option value="120">2 minutes</option>
+      <option value="180">3 minutes</option>
+    </select>
+  </div>
+  <div class="row"><button id="btn-start" disabled>Start the round</button></div>
+  <p class="muted" id="lobby-note" style="margin-top:12px"></p>
+</section>
+
+<section id="s-game" class="screen">
+  <div class="hud">
+    <div class="time" id="time">90</div>
+    <div class="count"><b id="mycount">0</b>your words</div>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="tiles" id="tiles" aria-label="Letters"></div>
+  <form class="entry" id="form" autocomplete="off">
+    <input id="word" aria-label="Type a word" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Type or tap letters" inputmode="text">
+    <button type="submit">Add</button>
+  </form>
+  <div class="tools">
+    <button type="button" class="ghost" id="btn-shuffle">Shuffle</button>
+    <button type="button" class="ghost" id="btn-clear">Clear</button>
+  </div>
+  <div class="msg" id="msg" role="status"></div>
+  <div class="found" id="found"></div>
+</section>
+
+<section id="s-wait" class="screen">
+  <div class="hero" style="text-align:center">
+    <h2>Time is up</h2>
+    <p id="wait-text" style="margin-top:8px">Counting the words...</p>
+  </div>
+</section>
+
+<section id="s-res" class="screen">
+  <div class="verdict" id="verdict"></div>
+  <div class="vs">
+    <div class="side" id="side-me"><h3 id="me-label"></h3><div class="n" id="me-n">0</div><div class="pts" id="me-pts"></div></div>
+    <div class="side" id="side-peer"><h3 id="peer-label"></h3><div class="n" id="peer-n">0</div><div class="pts" id="peer-pts"></div></div>
+  </div>
+  <div class="tally" id="tally"></div>
+  <div class="lists">
+    <div><h4 id="l-me"></h4><div class="found" id="list-me"></div></div>
+    <div><h4 id="l-peer"></h4><div class="found" id="list-peer"></div></div>
+  </div>
+  <div class="hint" id="hint"></div>
+  <div class="row"><button id="btn-next">Next round</button></div>
+  <p class="muted" id="res-note" style="margin-top:10px"></p>
+  <p class="foot muted">Also try <a href="index.html">Know Me Better</a>, the couples quiz.</p>
+</section>
+
+</main>
+<div class="banner" id="banner" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const MIN_LEN = 3, SIZE = 9;
+const POOL = "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ";
+const VOWELS = new Set("AEIOU");
+
+const S = {
+  role:null, name:"", peerName:"", code:"", peer:null, conn:null,
+  dict:null, dictList:null, letters:[], dur:90, endAt:0, timer:null, phase:"home",
+  mine:[], theirs:null, wins:0, losses:0, ties:0, rounds:0, finished:false
+};
+const CODE_CHARS="ABCDEFGHJKMNPQRSTUVWXYZ";
+const makeCode=()=>Array.from({length:4},()=>CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]).join("");
+const peerId=c=>"wordduel-"+c;
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));$(id).classList.add("on");window.scrollTo(0,0);}
+function banner(m){const b=$("banner");b.textContent=m||"";b.classList.toggle("on",!!m);}
+function send(m){if(S.conn&&S.conn.open)S.conn.send(m);}
+
+/* ---------- dictionary ---------- */
+fetch("words.txt").then(r=>{if(!r.ok)throw 0;return r.text();}).then(t=>{
+  S.dictList=t.split("\n").filter(Boolean);
+  S.dict=new Set(S.dictList);
+  $("dict-note").textContent=S.dictList.length.toLocaleString()+" words ready";
+  $("btn-create").disabled=false;$("btn-join").disabled=false;
+}).catch(()=>{$("dict-note").textContent="Could not load the dictionary. Open this page from its GitHub link, not as a file.";});
+
+/* ---------- letters ---------- */
+function counts(arr){const c={};for(const ch of arr)c[ch]=(c[ch]||0)+1;return c;}
+function fits(word,cnt){
+  const c={};
+  for(const ch of word.toUpperCase()){c[ch]=(c[ch]||0)+1;if(!cnt[ch]||c[ch]>cnt[ch])return false;}
+  return true;
+}
+function possible(letters){
+  const cnt=counts(letters);
+  return S.dictList.filter(w=>w.length<=letters.length&&fits(w,cnt));
+}
+function makeLetters(){
+  for(let tries=0;tries<200;tries++){
+    const l=[];
+    while(l.length<SIZE)l.push(POOL[Math.floor(Math.random()*POOL.length)]);
+    const v=l.filter(x=>VOWELS.has(x)).length;
+    if(v<3||v>4)continue;
+    if(l.includes("Q")&&!l.includes("U"))continue;
+    const p=possible(l);
+    if(p.length>=60&&p.some(w=>w.length>=6))return l;
+  }
+  return "STRAINED".split("").concat("O");
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+/* ---------- connection ---------- */
+function createRoom(attempt=0){
+  S.role="host";S.code=makeCode();
+  const p=new Peer(peerId(S.code));S.peer=p;
+  p.on("open",enterLobby);
+  p.on("connection",c=>{
+    if(S.conn&&S.conn.open){c.on("open",()=>{c.send({t:"full"});setTimeout(()=>c.close(),200);});return;}
+    attach(c);
+  });
+  p.on("error",e=>{
+    if(e.type==="unavailable-id"&&attempt<5){p.destroy();createRoom(attempt+1);}
+    else homeErr("Could not create a room. Check your connection and try again.");
+  });
+}
+function joinRoom(code){
+  S.role="guest";S.code=code;
+  const p=new Peer();S.peer=p;let opened=false;
+  p.on("open",()=>{
+    const c=p.connect(peerId(code),{reliable:true});
+    attach(c);c.on("open",()=>{opened=true;});
+    setTimeout(()=>{if(!opened)homeErr("No room found with that code. Ask your partner to check it.");},9000);
+  });
+  p.on("error",e=>{
+    if(e.type==="peer-unavailable")homeErr("No room found with that code. Ask your partner to check it.");
+    else homeErr("Could not connect. Check your connection and try again.");
+  });
+}
+function attach(c){
+  S.conn=c;
+  c.on("open",()=>{send({t:"hi",name:S.name});if(S.role==="guest")enterLobby();});
+  c.on("data",onMsg);
+  c.on("close",()=>{if(S.phase!=="home")banner("Your partner disconnected. Ask them to reopen the link and join again.");});
+  c.on("error",()=>banner("Connection problem. Try refreshing both pages."));
+}
+function homeErr(m){show("s-home");$("home-err").textContent=m;S.phase="home";}
+
+function onMsg(m){
+  switch(m.t){
+    case "full":homeErr("That room already has two players.");break;
+    case "hi":S.peerName=String(m.name||"Partner").slice(0,20);banner("");updateLobby();break;
+    case "start":S.letters=m.letters;S.dur=m.dur;startRound();break;
+    case "words":S.theirs=m.list;tryResults();break;
+    case "next":S.phase="lobby";show("s-lobby");updateLobby();break;
+  }
+}
+
+/* ---------- lobby ---------- */
+function enterLobby(){
+  S.phase="lobby";show("s-lobby");
+  $("room-code").textContent=S.code;$("me-name").textContent=S.name;
+  if(S.role==="guest"){
+    $("lobby-title").textContent="You are in";
+    $("lobby-sub").textContent="Waiting for the host to start the round.";
+    $("opts-card").style.display="none";
+  }
+  updateLobby();
+}
+function updateLobby(){
+  const here=!!S.peerName;
+  $("peer-name").textContent=here?S.peerName:"Waiting";
+  $("chip-peer").classList.toggle("ok",here);
+  const b=$("btn-start");b.style.display=S.role==="host"?"":"none";b.disabled=!here;
+  $("lobby-note").textContent=S.role==="host"&&!here?"Share the code or the invite link and keep this page open.":"";
+}
+const inviteLink=()=>location.origin+location.pathname+"?room="+S.code;
+
+/* ---------- round ---------- */
+function hostStart(){
+  S.letters=makeLetters();S.dur=parseInt($("dur").value,10)||90;
+  send({t:"start",letters:S.letters,dur:S.dur});
+  startRound();
+}
+function startRound(){
+  S.phase="game";S.mine=[];S.theirs=null;S.finished=false;
+  S.endAt=Date.now()+S.dur*1000;
+  renderTiles();renderFound();$("word").value="";$("msg").textContent="";$("msg").className="msg";
+  $("mycount").textContent="0";
+  show("s-game");
+  $("word").focus({preventScroll:true});
+  clearInterval(S.timer);S.timer=setInterval(tick,250);tick();
+  const bar=$("bar");bar.style.transition="none";bar.style.width="100%";
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transition="width "+S.dur+"s linear";bar.style.width="0%";}));
+}
+function tick(){
+  const left=Math.max(0,Math.ceil((S.endAt-Date.now())/1000));
+  const t=$("time");t.textContent=left;t.classList.toggle("low",left<=10);
+  if(left<=0)endRound();
+}
+function renderTiles(){
+  const box=$("tiles");box.innerHTML="";
+  const typed=counts($("word").value.toUpperCase().split(""));
+  const seen={};
+  S.letters.forEach(ch=>{
+    seen[ch]=(seen[ch]||0)+1;
+    const b=document.createElement("button");
+    b.type="button";b.className="tile"+(typed[ch]>=seen[ch]?" used":"");
+    b.textContent=ch;b.setAttribute("aria-label","Letter "+ch);
+    b.onclick=()=>{const w=$("word");w.value+=ch.toLowerCase();renderTiles();};
+    box.appendChild(b);
+  });
+}
+function renderFound(newWord){
+  const f=$("found");f.innerHTML="";
+  S.mine.slice().reverse().forEach((w,i)=>{
+    const s=document.createElement("span");s.className="w"+(newWord&&i===0?" new":"");s.textContent=w;f.appendChild(s);
+  });
+}
+function flash(text,good){const m=$("msg");m.textContent=text;m.className="msg "+(good?"good":"bad");}
+function submitWord(e){
+  e.preventDefault();
+  if(S.phase!=="game")return;
+  const w=$("word").value.trim().toLowerCase();
+  if(!w)return;
+  if(w.length<MIN_LEN)return flash("Words need at least "+MIN_LEN+" letters");
+  if(!/^[a-z]+$/.test(w))return flash("Letters only");
+  if(!fits(w,counts(S.letters)))return flash("That uses letters you do not have");
+  if(S.mine.includes(w))return flash("You already found that one");
+  if(!S.dict.has(w))return flash(w.toUpperCase()+" is not in the dictionary");
+  S.mine.push(w);
+  $("word").value="";renderTiles();renderFound(true);
+  $("mycount").textContent=S.mine.length;
+  flash("+1  "+w.toUpperCase(),true);
+}
+function endRound(){
+  if(S.finished)return;S.finished=true;
+  clearInterval(S.timer);
+  S.phase="wait";
+  send({t:"words",list:S.mine});
+  $("wait-text").textContent=S.theirs?"Counting the words...":"Waiting for "+S.peerName+" to finish.";
+  show("s-wait");
+  tryResults();
+}
+function tryResults(){
+  if(S.phase!=="wait"||!S.theirs)return;
+  S.phase="res";
+  // verify the partner's words with our own copy of the rules
+  const cnt=counts(S.letters);
+  const theirs=[...new Set(S.theirs)].filter(w=>typeof w==="string"&&w.length>=MIN_LEN&&S.dict.has(w)&&fits(w,cnt));
+  const mine=S.mine;
+  const mp=mine.reduce((a,w)=>a+w.length,0), tp=theirs.reduce((a,w)=>a+w.length,0);
+  let result;
+  if(mine.length>theirs.length)result="win";
+  else if(mine.length<theirs.length)result="loss";
+  else result=mp>tp?"win":mp<tp?"loss":"tie";
+  S.rounds++;if(result==="win")S.wins++;else if(result==="loss")S.losses++;else S.ties++;
+  const tied=mine.length===theirs.length;
+  $("verdict").textContent=result==="win"?"You won this round":result==="loss"?S.peerName+" won this round":"It is a tie";
+  $("me-label").textContent=S.name;$("peer-label").textContent=S.peerName;
+  $("me-n").textContent=mine.length;$("peer-n").textContent=theirs.length;
+  $("me-pts").textContent=mp+" letters used";$("peer-pts").textContent=tp+" letters used";
+  $("side-me").classList.toggle("win",result==="win");$("side-peer").classList.toggle("win",result==="loss");
+  $("tally").textContent=(tied&&result!=="tie"?"Same word count, so longer words broke the tie. ":"")+
+    "Rounds: you "+S.wins+", "+S.peerName+" "+S.losses+(S.ties?", ties "+S.ties:"");
+  const both=new Set(mine.filter(w=>theirs.includes(w)));
+  const longest=possible(S.letters).sort((a,b)=>b.length-a.length||a.localeCompare(b));
+  const top=longest.length?longest[0].length:0;
+  fill("list-me",mine.slice().sort((a,b)=>b.length-a.length||a.localeCompare(b)),both,top);
+  fill("list-peer",theirs.slice().sort((a,b)=>b.length-a.length||a.localeCompare(b)),both,top);
+  $("l-me").textContent="Your words";$("l-peer").textContent=S.peerName+"'s words";
+  const best=longest.filter(w=>w.length===top).slice(0,3).map(w=>w.toUpperCase()).join(", ");
+  $("hint").innerHTML="There were "+longest.length+" possible words. Longest: <b>"+best+"</b>. Green words were found by both of you.";
+  $("btn-next").style.display=S.role==="host"?"":"none";
+  $("res-note").textContent=S.role==="host"?"":"The host starts the next round.";
+  show("s-res");
+}
+function fill(id,list,both,top){
+  const box=$(id);box.innerHTML="";
+  if(!list.length){box.innerHTML='<span class="muted">No words</span>';return;}
+  list.forEach(w=>{
+    const s=document.createElement("span");
+    s.className="w"+(both.has(w)?" both":"")+(w.length===top?" best":"");
+    s.textContent=w;box.appendChild(s);
+  });
+}
+
+/* ---------- wiring ---------- */
+function getName(){const n=$("name").value.trim();if(!n){$("home-err").textContent="Add your name first.";$("name").focus();return null;}return n;}
+$("btn-create").onclick=()=>{const n=getName();if(!n)return;S.name=n;$("home-err").textContent="";createRoom();};
+$("btn-join").onclick=()=>{
+  const n=getName();if(!n)return;
+  const c=$("join").value.trim().toUpperCase();
+  if(c.length!==4){$("home-err").textContent="Room codes have 4 letters.";return;}
+  S.name=n;$("home-err").textContent="";joinRoom(c);
+};
+$("btn-copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText(inviteLink());$("btn-copy").textContent="Copied";}
+  catch{$("btn-copy").textContent=inviteLink();}
+  setTimeout(()=>{$("btn-copy").textContent="Copy invite link";},2500);
+};
+$("btn-start").onclick=hostStart;
+$("btn-next").onclick=()=>{send({t:"next"});S.peerName=S.peerName;S.phase="lobby";show("s-lobby");updateLobby();};
+$("form").addEventListener("submit",submitWord);
+$("word").addEventListener("input",e=>{e.target.value=e.target.value.toLowerCase().replace(/[^a-z]/g,"");renderTiles();});
+$("btn-clear").onclick=()=>{$("word").value="";renderTiles();$("word").focus();};
+$("btn-shuffle").onclick=()=>{S.letters=shuffle(S.letters);renderTiles();};
+$("join").addEventListener("input",e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,"");});
+const prefill=new URLSearchParams(location.search).get("room");
+if(prefill){$("join").value=prefill.toUpperCase().slice(0,4);}
+</script>
+</body>
+</html>
