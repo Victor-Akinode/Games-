@@ -102,6 +102,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 .credit{margin-top:40px;text-align:center;font-size:13px;color:var(--mute);letter-spacing:.02em}
 .credit b{color:var(--cream);font-weight:600}
+/* quick taps on neighbouring buttons must never count as a double-tap zoom */
+button,.tile,input,select{touch-action:manipulation}
+button,.tile{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
